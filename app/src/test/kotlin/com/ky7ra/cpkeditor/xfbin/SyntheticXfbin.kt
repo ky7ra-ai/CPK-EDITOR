@@ -11,12 +11,29 @@ class Be {
     fun u32(v: Long) = apply { u16((v shr 16).toInt() and 0xFFFF); u16((v and 0xFFFF).toInt()) }
     fun i32(v: Int) = u32(v.toLong() and 0xFFFFFFFFL)
     fun f32(v: Float) = i32(java.lang.Float.floatToIntBits(v))
-    fun half(v: Float) = u16(java.lang.Float.floatToFloat16(v).toInt() and 0xFFFF)
+    fun half(v: Float) = u16(floatToHalfBits(v))
     fun bytes(b: ByteArray) = apply { out.write(b) }
     fun ascii(s: String) = bytes(s.toByteArray(Charsets.ISO_8859_1))
     fun pad(n: Int) = apply { repeat(n) { out.write(0) } }
     fun alignTo(a: Int) = apply { while (out.size() % a != 0) out.write(0) }
     fun toByteArray(): ByteArray = out.toByteArray()
+}
+
+/** IEEE half encoder (round to nearest, no subnormal output); Float.floatToFloat16 needs JDK 20+. */
+fun floatToHalfBits(v: Float): Int {
+    val b = java.lang.Float.floatToIntBits(v)
+    val sign = (b ushr 16) and 0x8000
+    val exp = ((b ushr 23) and 0xFF) - 127 + 15
+    val mant = b and 0x7FFFFF
+    return when {
+        v == 0f -> sign
+        exp >= 31 -> sign or 0x7C00
+        exp <= 0 -> sign
+        else -> {
+            val r = sign or (exp shl 10) or (mant shr 13)
+            if ((mant and 0x1000) != 0) r + 1 else r
+        }
+    }
 }
 
 class SynChunk(val local: Int, val data: ByteArray, val version: Int = 122)
