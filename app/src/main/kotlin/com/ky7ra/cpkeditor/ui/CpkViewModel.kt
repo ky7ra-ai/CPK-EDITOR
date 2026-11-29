@@ -19,6 +19,8 @@ import com.ky7ra.cpkeditor.cpk.EntryState
 import com.ky7ra.cpkeditor.cpk.NewFile
 import com.ky7ra.cpkeditor.cpk.WorkingEntry
 import com.ky7ra.cpkeditor.data.SafStorage
+import com.ky7ra.cpkeditor.preview.PreviewSource
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -349,6 +351,39 @@ class CpkViewModel(application: Application) : AndroidViewModel(application) {
             source.extract(original, out)
         } else {
             entry.opener().use { it.copyTo(out, 256 * 1024) }
+        }
+    }
+
+    /**
+     * Read access for the 3D previewer to what is in the project right now (including replaced files).
+     * The snapshot is taken at call time; reads go through the same code path as extraction.
+     */
+    fun previewSource(): PreviewSource? {
+        val entries = _state.value.entries
+        if (entries.isEmpty()) return null
+        val byPath = entries.associateBy { it.path }
+        val byName: Map<String, List<WorkingEntry>> by lazy { entries.groupBy { it.name.lowercase() } }
+        return object : PreviewSource {
+            override fun read(path: String, maxBytes: Long): ByteArray {
+                val e = byPath[path] ?: throw IOException("file not found in the CPK: $path")
+                if (e.extractSize > maxBytes) throw IOException("$path is too large to preview (${e.extractSize} bytes)")
+                val out = ByteArrayOutputStream(e.extractSize.coerceIn(1024L, maxBytes).toInt())
+                writeEntry(e, out)
+                return out.toByteArray()
+            }
+
+            override fun findFile(fileName: String, nearPath: String): String? {
+                val list = byName[fileName.lowercase()] ?: return null
+                val dir = nearPath.substringBeforeLast('/', "")
+                // prefer the file that shares the longest folder prefix with the model
+                return list.maxByOrNull { common(it.dir, dir) }?.path
+            }
+
+            private fun common(a: String, b: String): Int {
+                var i = 0
+                while (i < a.length && i < b.length && a[i].equals(b[i], ignoreCase = true)) i++
+                return i
+            }
         }
     }
 

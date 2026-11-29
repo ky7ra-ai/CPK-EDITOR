@@ -7,6 +7,7 @@
     <string name="action_add_files">Add files</string>
     <string name="action_add_folder">Add folder</string>
     <string name="action_extract">Extract</string>
+    <string name="action_preview_3d">3D Preview</string>
     <string name="action_extract_all">Extract all</string>
     <string name="action_delete">Delete</string>
     <string name="action_save_as">Save as…</string>

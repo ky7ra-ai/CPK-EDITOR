@@ -18,6 +18,7 @@ yang biasa dipakai modder game (mis. Naruto Storm 4).
 - Buat CPK baru dari nol.
 - Ganti tema gelap/terang/sistem dengan transisi warna yang halus. Menekan Back di halaman utama menampilkan dialog konfirmasi keluar (Ya/Tidak).
 - Logo **Versixty "V6"** (V putih + angka 6 oranye) sebagai ikon aplikasi dan animasi pembuka: tiga potongan logo meluncur masuk dengan garis kecepatan, mengunci sambil logo berputar tegak, lalu segitiga-segitiga kecil meledak keluar dan nama muncul (ketuk untuk melewati). Navbar juga beranimasi saat pindah tab. Logo dibuat dari satu definisi di `tools/gen_logo.py` (jalankan `python3 tools/gen_logo.py` untuk membuat ulang ikon dan `VersixtyArt.kt`).
+- **3D Preview XFBIN** (v1.5.0): pilih satu file `.xfbin` di editor → tombol **3D Preview**. Model, material, texture dan skeleton dibaca dari file lalu digambar realtime dengan OpenGL ES 3.0 (tanpa dependensi baru). Putar (1 jari), zoom (cubit), geser (2 jari), Reset, Fit, Auto-rotate, toggle Wireframe / Skeleton / Texture / Normals / Vertex color / filter texture, daftar mesh yang bisa disembunyikan, panel MODEL INFO (angka nyata dari file) dan tombol **COPY DEBUG INFO**. Lihat bagian "XFBIN" di bawah.
 - Simpan sebagai CPK baru. File asli tidak pernah diubah; data file ditulis secara streaming (aman untuk file besar).
 - UI modern bernuansa shinobi (oren, putih, hitam) dengan layar sambutan "Siapa kamu?", navbar melayang 3 tab
   (Beranda, Pengaturan, Tentang), dan tema Gelap / Terang / Bawaan sistem.
@@ -54,7 +55,9 @@ jadi gambar yang kamu unggah ikut terlihat publik.
 | `app/src/main/kotlin/.../cpk/` | Inti CPK tanpa dependensi Android: `CpkArchive` (baca), `CpkWriter` (tulis), `Utf` (tabel @UTF), `Layla` (dekompresi), `Editing` (tambah/ganti/hapus) |
 | `app/src/main/kotlin/.../data/SafStorage.kt` | Akses file Android lewat SAF |
 | `app/src/main/kotlin/.../ui/` | `CpkViewModel`, tema, layar (sambutan, beranda/proyek, pengaturan, tentang) dan komponen Jetpack Compose |
-| `app/src/test/` | Tes JUnit untuk inti CPK |
+| `app/src/main/kotlin/.../xfbin/` | Pembaca XFBIN tanpa dependensi Android: `XfbinParser` (kontainer NUCC) → `NucCChunkParser` / `Ndp3` (model) → `MeshBuilder` → `TextureDecoder` → `XfbinLoader` (model antara `XfbinModel`) + `XfbinDebug` (laporan) |
+| `app/src/main/kotlin/.../preview/` | Penampil 3D: `ModelRenderer` (GLES30), `ModelGlView` (gestur), `OrbitCamera`, `PreviewViewModel`, `PreviewScreen`. Parsing sepenuhnya terpisah dari rendering |
+| `app/src/test/` | Tes JUnit untuk inti CPK dan XFBIN |
 
 ## Cara kerja penyimpanan
 
@@ -67,7 +70,26 @@ ditimpa. Ini yang paling aman untuk game yang rewel terhadap struktur CPK.
 kelipatan 0x800. Byte file lama disalin apa adanya (file terkompresi tetap terkompresi); file yang ditambahkan disimpan
 tanpa kompresi. Nama file di dalam CPK tidak peka huruf besar/kecil saat menimpa.
 
+## XFBIN
+
+Struktur yang **terbukti dari dua file contoh** (`3kksacc1.xfbin`, `3kksbod1.xfbin`) dan dipakai parser:
+
+- Kontainer NUCC big-endian: tabel tipe/path/nama/peta chunk, lalu halaman (page) berisi chunk. Indeks peta chunk bersifat lokal per halaman.
+- Chunk: Null, Page, Texture (NTP3/NUT), Model (NDP3), Clump, Coord (tulang), Material, Dynamics.
+- NDP3: vertex tipe `0x06` (kaku) dan `0x11` (skin, 4 bone + weight) dengan UV `0x12`/`0x22`; indeks berupa triangle strip dengan restart `0xFFFF`. Normal = half float.
+- Texture: DXT1/DXT3/DXT5 dan RGB565 (NUT); DDS (DXT) bila ditemukan di CPK yang sama.
+- Koordinat Z-up dikonversi ke Y-up; rotasi Coord = Euler derajat Rx·Ry·Rz.
+- Hasil pada contoh: 247 chunk, 26 mesh, 17.603 vertex, 18.388 segitiga, 191 bone, 5 texture, 9 material.
+
+**Belum diketahui / tidak ditebak** (daftar lengkapnya ada di COPY DEBUG INFO): beberapa field header (`0x14..0x1b`, `0x40`), field Clump dan Coord yang belum jelas fungsinya, flag material, isi chunk Dynamics, field prefix Model, blok material/flag di NDP3, tipe vertex dan UV selain yang di atas, serta **format animasi** (contoh tidak berisi chunk animasi, jadi panel animasi dinonaktifkan dengan pesan "Animation parser belum tersedia untuk format ini."). Bagian yang tak bisa dibaca tidak dipalsukan: mesh itu dilewati, peringatan dicatat (Unsupported XFBIN structure / Unknown chunk / Invalid vertex buffer / Invalid index buffer / Missing texture / Unsupported compression) dan bagian lain tetap ditampilkan. Texture dicari di dalam XFBIN lalu di CPK yang sama (nama file `.nut`/`.dds`); jika tidak ada, material default dipakai dengan peringatan "Texture tidak ditemukan".
+
+Batas keamanan memori: XFBIN maksimal 160 MiB, texture preview maksimal 1024 px, parsing di thread latar, GPU dibebaskan saat layar ditutup.
+
+**Menguji:** `gradle :app:testDebugUnitTest` menjalankan tes sintetis; untuk tes file asli letakkan kedua `.xfbin` di satu folder lalu `XFBIN_SAMPLE_DIR=/folder gradle :app:testDebugUnitTest` (tanpa variabel itu tes sampel dilewati). Di aplikasi: buka CPK berisi `.xfbin` → ketuk file → **3D Preview**; hasil yang diharapkan untuk contoh: angka MODEL INFO di atas dan model tampil utuh.
+
 ## Batasan (jujur)
+
+- **3D Preview baru diverifikasi lewat tes Kotlin pada dua file contoh; kode OpenGL/UI hanya diuji lewat build CI, belum di perangkat.** `targetSdk` tetap 35.
 
 - **Belum diuji dengan CPK asli maupun di dalam game.** Inti CPK diuji dengan tes round-trip (tulis → baca) dan
   dekompresi CRILAYLA dengan data buatan, bukan dengan file CPK dari game. Coba dulu dengan salinan file.

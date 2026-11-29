@@ -8,6 +8,7 @@
     <string name="action_add_files">Tambah file</string>
     <string name="action_add_folder">Tambah folder</string>
     <string name="action_extract">Ekstrak</string>
+    <string name="action_preview_3d">3D Preview</string>
     <string name="action_extract_all">Ekstrak semua</string>
     <string name="action_delete">Hapus</string>
     <string name="action_save_as">Simpan sebagai…</string>

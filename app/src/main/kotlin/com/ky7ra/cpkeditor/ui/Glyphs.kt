@@ -37,6 +37,20 @@ val ExtractIcon: ImageVector by lazy {
     }
 }
 
+/** Hexagonal cube outline: "3D preview". */
+val CubeIcon: ImageVector by lazy {
+    materialIcon(name = "Cube") {
+        materialPath {
+            // outer hexagon, then the inner one wound the other way so it becomes a hole
+            moveTo(12f, 2f); lineTo(20.5f, 7f); lineTo(20.5f, 17f); lineTo(12f, 22f); lineTo(3.5f, 17f); lineTo(3.5f, 7f); close()
+            moveTo(12f, 4.5f); lineTo(5.6f, 8.25f); lineTo(5.6f, 15.75f); lineTo(12f, 19.5f); lineTo(18.4f, 15.75f); lineTo(18.4f, 8.25f); close()
+            // the "Y" of the three visible faces
+            moveTo(5.6f, 7.4f); lineTo(12f, 11.1f); lineTo(18.4f, 7.4f); lineTo(18.4f, 9.1f); lineTo(12f, 12.9f); lineTo(5.6f, 9.1f); close()
+            moveTo(11.2f, 12f); horizontalLineTo(12.8f); verticalLineTo(19.5f); horizontalLineTo(11.2f); close()
+        }
+    }
+}
+
 /** Arrow leaving a square: "open externally". */
 val ExternalIcon: ImageVector by lazy {
     materialIcon(name = "External") {

@@ -50,6 +50,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ky7ra.cpkeditor.preview.PreviewScreen
+import com.ky7ra.cpkeditor.preview.PreviewViewModel
 import com.ky7ra.cpkeditor.R
 
 @Composable
@@ -103,6 +106,10 @@ fun CpkEditorApp(vm: CpkViewModel, settings: AppSettings) {
 private fun MainShell(vm: CpkViewModel, settings: AppSettings, onRequestExit: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val previewVm: PreviewViewModel = viewModel()
+    val previewState by previewVm.state.collectAsStateWithLifecycle()
+    // the previewer belongs to the open project: closing the CPK closes it too
+    LaunchedEffect(state.hasProject) { if (!state.hasProject) previewVm.close() }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var confirmClose by rememberSaveable { mutableStateOf(false) }
     var tabIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -180,7 +187,7 @@ private fun MainShell(vm: CpkViewModel, settings: AppSettings, onRequestExit: ()
             else -> closeOrConfirm()
         }
     }
-    BackHandler { goBack() }
+    BackHandler(enabled = !previewState.visible) { goBack() }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -240,6 +247,10 @@ private fun MainShell(vm: CpkViewModel, settings: AppSettings, onRequestExit: ()
                             onAddFolder = { pickFolder.launch(null) },
                             onExtract = onExtract,
                             onReplace = onReplace,
+                            onPreview = { path ->
+                                val source = vm.previewSource()
+                                if (source != null) previewVm.start(path, source)
+                            },
                             onDelete = { confirmDelete = true },
                             onCloseProject = closeOrConfirm,
                         )
@@ -270,6 +281,14 @@ private fun MainShell(vm: CpkViewModel, settings: AppSettings, onRequestExit: ()
                 exit = slideOutVertically(tween(260, easing = FastOutSlowInEasing)) { it * 2 } + fadeOut(tween(160)),
             ) {
                 FloatingNavBar(selected = tab, onSelect = { tabIndex = it.ordinal })
+            }
+            // Full-screen previewer above everything; the browser underneath keeps its selection and folder.
+            AnimatedVisibility(
+                visible = previewState.visible,
+                enter = fadeIn(tween(200)) + slideInVertically(tween(300, easing = FastOutSlowInEasing)) { it / 8 },
+                exit = fadeOut(tween(160)),
+            ) {
+                PreviewScreen(vm = previewVm, onClose = previewVm::close)
             }
         }
     }
