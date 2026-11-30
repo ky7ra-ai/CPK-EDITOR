@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
@@ -79,6 +80,7 @@ enum class AppTab(@StringRes val label: Int, val icon: ImageVector, val spinFrom
     Home(R.string.nav_home, Icons.Filled.Home, 0f),
     Settings(R.string.nav_settings, Icons.Filled.Settings, -160f),
     About(R.string.nav_about, Icons.Filled.Info, -24f),
+    Toolbox(R.string.nav_toolbox, Icons.Filled.Build, 40f),
 }
 
 /** The Versixty "V6" logo as a small in-app motif: the V in [color], the 6 in [accent]. */

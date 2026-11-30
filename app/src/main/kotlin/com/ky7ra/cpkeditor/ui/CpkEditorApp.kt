@@ -53,6 +53,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ky7ra.cpkeditor.preview.PreviewScreen
 import com.ky7ra.cpkeditor.preview.PreviewViewModel
+import com.ky7ra.cpkeditor.toolbox.ToolboxHost
+import com.ky7ra.cpkeditor.toolbox.ToolboxViewModel
 import com.ky7ra.cpkeditor.R
 
 @Composable
@@ -107,6 +109,7 @@ private fun MainShell(vm: CpkViewModel, settings: AppSettings, onRequestExit: ()
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val previewVm: PreviewViewModel = viewModel()
+    val toolboxVm: ToolboxViewModel = viewModel()
     val previewState by previewVm.state.collectAsStateWithLifecycle()
     // the previewer belongs to the open project: closing the CPK closes it too
     LaunchedEffect(state.hasProject) { if (!state.hasProject) previewVm.close() }
@@ -258,6 +261,12 @@ private fun MainShell(vm: CpkViewModel, settings: AppSettings, onRequestExit: ()
                 }
                 AppTab.Settings -> SettingsScreen(settings, NavBarSpace)
                 AppTab.About -> AboutScreen(NavBarSpace)
+                AppTab.Toolbox -> ToolboxHost(
+                    cpk = vm,
+                    cpkState = state,
+                    vm = toolboxVm,
+                    onExit = { tabIndex = 0 },
+                )
             }
             }
 
@@ -275,7 +284,7 @@ private fun MainShell(vm: CpkViewModel, settings: AppSettings, onRequestExit: ()
             }
             // The bar slips down out of the way when the editor opens and rises back when it closes.
             AnimatedVisibility(
-                visible = !editorVisible,
+                visible = !editorVisible && tab != AppTab.Toolbox,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
                 enter = slideInVertically(tween(340, easing = FastOutSlowInEasing)) { it * 2 } + fadeIn(tween(240)),
                 exit = slideOutVertically(tween(260, easing = FastOutSlowInEasing)) { it * 2 } + fadeOut(tween(160)),

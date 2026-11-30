@@ -315,6 +315,14 @@ class CpkViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Puts [bytes] into the project under [path] (replacing the entry of that name), as if a file had been picked. */
+    fun putBytes(path: String, bytes: ByteArray) {
+        val file = NewFile(path, bytes.size.toLong()) { java.io.ByteArrayInputStream(bytes) }
+        val result = CpkEditing.addOrReplace(_state.value.entries, listOf(file))
+        _state.update { it.copy(entries = result.entries, dirty = true) }
+        notify(str(R.string.msg_replaced, path.substringAfterLast('/')))
+    }
+
     fun deleteSelected() {
         val s = _state.value
         if (s.selected.isEmpty() || s.progress != null) return

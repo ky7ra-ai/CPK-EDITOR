@@ -65,6 +65,19 @@ object SyntheticXfbin {
         return h.toByteArray()
     }
 
+    /** A param-style container: Null, Binary (u32 BE size + [payload]) and Page chunks, like the Storm 4 param files. */
+    fun binaryFile(name: String, payload: ByteArray): ByteArray {
+        val data = Be().i32(payload.size).bytes(payload).toByteArray()
+        return build(
+            types = listOf("nuccChunkNull", "nuccChunkBinary", "nuccChunkPage"),
+            paths = listOf("", "bin_le/x64/$name.bin"),
+            names = listOf("", name, "Page0"),
+            maps = listOf(Triple(0, 0, 0), Triple(1, 1, 1), Triple(2, 0, 2)),
+            idx = listOf(0, 1, 2),
+            chunks = listOf(SynChunk(0, ByteArray(0)), SynChunk(1, data), SynChunk(2, pageData(3))),
+        )
+    }
+
     fun pageData(count: Int) = Be().i32(count).i32(0).toByteArray()
 
     /** NDP3 block with one group and one rigid mesh: a 4 vertex strip (a quad = 2 triangles). */
